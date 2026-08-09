@@ -674,10 +674,8 @@ canvas#drawingCanvas {
     width: 100%;
     padding: 0 20px;
     display: flex;
-    flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 8px;
     z-index: 10;
 }
 
@@ -774,6 +772,8 @@ canvas#drawingCanvas {
     backdrop-filter: blur(10px);
     text-align: center;
     max-width: 90vw;
+    margin: 0 auto;
+    pointer-events: none;
 }
 
 .dock-panel .mode-switcher {
