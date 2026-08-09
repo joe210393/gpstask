@@ -674,8 +674,10 @@ canvas#drawingCanvas {
     width: 100%;
     padding: 0 20px;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
+    gap: 8px;
     z-index: 10;
 }
 
@@ -760,6 +762,18 @@ canvas#drawingCanvas {
     border-radius: 20px;
     font-size: 14px;
     backdrop-filter: blur(10px);
+}
+
+.safety-notice-pill {
+    background: rgba(198, 40, 40, 0.82);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    backdrop-filter: blur(10px);
+    text-align: center;
+    max-width: 90vw;
 }
 
 .dock-panel .mode-switcher {
