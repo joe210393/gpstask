@@ -1315,11 +1315,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 method: 'POST',
                 body: formData
             });
-            if (!apiRes.ok) {
-                const errText = await apiRes.text();
-                throw new Error(errText || '視覺提問失敗');
+            const data = await apiRes.json().catch(() => ({}));
+            if (!apiRes.ok || data.success === false) {
+                throw new Error(data.error || data.message || '視覺提問失敗');
             }
-            return await apiRes.json();
+            return data;
         }
 
         async function sendVoiceChat(userText) {
@@ -2803,11 +2803,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: formData
             });
 
-            if (!apiRes.ok) {
-                throw new Error('照片分析失敗');
+            const data = await apiRes.json().catch(() => ({}));
+            if (!apiRes.ok || data.success === false) {
+                throw new Error(data.error || data.message || '照片分析失敗');
             }
 
-            return await apiRes.json();
+            return data;
         }
 
         // AI 辨識按鈕 (核心邏輯 - 多照片版本)

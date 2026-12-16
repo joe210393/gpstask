@@ -199,11 +199,21 @@ function isDatabaseUnavailableError(error) {
 
 // OpenAI-compatible + Automusic ngrok LM 代理共用 headers
 // Automusic 驗證的是 X-Automusic-Lm-Token（預設 automusic-lm-proxy），不是 LM Studio 內建 key
+function resolveLmProxyToken(apiKey) {
+  const fromEnv = String(process.env.LM_PROXY_TOKEN || '').trim();
+  if (fromEnv) return fromEnv;
+  const key = String(apiKey || '').trim();
+  // 舊設定常把 AI_API_KEY 設成 lm-studio；Automusic 代理預設 token 不同
+  if (!key || key === 'lm-studio') return 'automusic-lm-proxy';
+  return key;
+}
+
 function buildAiHeaders(apiKey) {
+  const proxyToken = resolveLmProxyToken(apiKey);
   return {
     'Content-Type': 'application/json',
-    'Authorization': `Bearer ${apiKey}`,
-    'X-Automusic-Lm-Token': apiKey,
+    'Authorization': `Bearer ${apiKey || proxyToken}`,
+    'X-Automusic-Lm-Token': proxyToken,
     'ngrok-skip-browser-warning': '1'
   };
 }
