@@ -91,14 +91,18 @@ const defaultOrigins = [
   'http://localhost:3001',
   'http://127.0.0.1:3000',
   'http://127.0.0.1:3001',
-  'https://gpstask.zeabur.app'
+  'https://gpstask.zeabur.app',
+  'https://lala-land.up.railway.app'
 ];
 if (process.env.RAILWAY_PUBLIC_DOMAIN) {
   defaultOrigins.push(`https://${process.env.RAILWAY_PUBLIC_DOMAIN}`);
 }
-const allowedOrigins = process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
-  : defaultOrigins;
+const allowedOrigins = Array.from(new Set([
+  ...(process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
+    : []),
+  ...defaultOrigins
+]));
 
 const corsOptions = {
   origin: (origin, callback) => {
@@ -107,10 +111,10 @@ const corsOptions = {
 
     if (allowedOrigins.includes(origin)) {
       return callback(null, true);
-    } else {
-      console.warn(`🚫 CORS 阻擋來源: ${origin}`);
-      return callback(new Error('Not allowed by CORS'), false);
     }
+    // 不要 throw Error，否則瀏覽器會收到 HTML 500 而不是 JSON
+    console.warn(`🚫 CORS 阻擋來源: ${origin}`);
+    return callback(null, false);
   },
   credentials: true, // 允許 cookies
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
