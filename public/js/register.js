@@ -2,24 +2,38 @@
 
 document.getElementById('registerForm').onsubmit = async function(e) {
   e.preventDefault();
+  const msgEl = document.getElementById('registerMsg');
   const username = this.username.value.trim();
   if (!/^09[0-9]{8}$/.test(username)) {
-    document.getElementById('registerMsg').textContent = '請輸入正確的手機門號';
+    msgEl.textContent = '請輸入正確的手機門號';
     return;
   }
-  const res = await fetch('/api/register', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, role: 'user' })
-  });
-  const data = await res.json();
-  if (data.success) {
-    // 將帳號帶到登入頁
-    window.location.href = '/login.html?username=' + encodeURIComponent(username);
-    // 不再顯示註冊成功訊息
-    // document.getElementById('registerMsg').textContent = '註冊成功，請直接登入';
-    // this.reset();
-  } else {
-    document.getElementById('registerMsg').textContent = data.message || '註冊失敗';
+
+  msgEl.textContent = '註冊中...';
+  try {
+    const res = await fetch('/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, role: 'user' })
+    });
+    const text = await res.text();
+    let data = {};
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      msgEl.textContent = res.status >= 500
+        ? '伺服器暫時無法處理註冊，請稍後再試'
+        : '註冊失敗，請稍後再試';
+      return;
+    }
+
+    if (data.success) {
+      window.location.href = '/login.html?username=' + encodeURIComponent(username);
+      return;
+    }
+    msgEl.textContent = data.message || '註冊失敗';
+  } catch (err) {
+    console.error('註冊請求失敗:', err);
+    msgEl.textContent = '網路異常，請檢查連線後再試';
   }
 };

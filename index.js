@@ -86,9 +86,19 @@ const UPLOAD_DIR = fs.existsSync(ZEABUR_UPLOAD_PATH)
 console.log('📁 圖片儲存路徑:', UPLOAD_DIR);
 
 // CORS 設定 - 根據環境變數限制網域
+const defaultOrigins = [
+  'http://localhost:3000',
+  'http://localhost:3001',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:3001',
+  'https://gpstask.zeabur.app'
+];
+if (process.env.RAILWAY_PUBLIC_DOMAIN) {
+  defaultOrigins.push(`https://${process.env.RAILWAY_PUBLIC_DOMAIN}`);
+}
 const allowedOrigins = process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(',')
-  : ['http://localhost:3000', 'http://localhost:3001', 'http://127.0.0.1:3000', 'http://127.0.0.1:3001', 'https://gpstask.zeabur.app'];
+  ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
+  : defaultOrigins;
 
 const corsOptions = {
   origin: (origin, callback) => {
@@ -531,6 +541,9 @@ app.post('/api/register', async (req, res) => {
     if (!/^09[0-9]{8}$/.test(username)) {
       return res.status(400).json({ success: false, message: '請輸入正確的手機門號' });
   }
+  if (!pool) {
+    return res.status(503).json({ success: false, message: '資料庫暫時無法連線，請稍後再試' });
+  }
   let conn;
   try {
     conn = await pool.getConnection();
@@ -546,7 +559,13 @@ app.post('/api/register', async (req, res) => {
     );
     res.json({ success: true, message: '註冊成功' });
   } catch (err) {
-    console.error(err);
+    console.error('註冊 API 錯誤:', err);
+    if (isDatabaseUnavailableError(err)) {
+      return res.status(503).json({
+        success: false,
+        message: '資料庫暫時無法連線，請稍後再試'
+      });
+    }
     res.status(500).json({ success: false, message: '伺服器錯誤' });
   } finally {
     if (conn) conn.release();
