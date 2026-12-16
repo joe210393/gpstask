@@ -197,6 +197,17 @@ function isDatabaseUnavailableError(error) {
   return Boolean(error && DATABASE_UNAVAILABLE_ERROR_CODES.has(error.code));
 }
 
+// OpenAI-compatible + Automusic ngrok LM 代理共用 headers
+// Automusic 驗證的是 X-Automusic-Lm-Token（預設 automusic-lm-proxy），不是 LM Studio 內建 key
+function buildAiHeaders(apiKey) {
+  return {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${apiKey}`,
+    'X-Automusic-Lm-Token': apiKey,
+    'ngrok-skip-browser-warning': '1'
+  };
+}
+
 // JWT 工具函數
 function generateToken(user) {
   return jwt.sign(
@@ -3279,7 +3290,7 @@ app.post('/api/vision-test', uploadTemp.single('image'), async (req, res) => {
       process.env.AI_API_URL || (process.env.NODE_ENV !== 'production' ? 'http://localhost:1234/v1' : null);
     // 生產環境必須設定 AI_MODEL，開發環境使用預設值
     const AI_MODEL = process.env.AI_MODEL || (process.env.NODE_ENV !== 'production' ? 'google/gemma-3-27b' : null);
-    const AI_API_KEY = process.env.AI_API_KEY || 'lm-studio';
+    const AI_API_KEY = process.env.AI_API_KEY || 'automusic-lm-proxy';
 
     if (!AI_API_URL) {
       throw new Error('AI_API_URL 未設定：請在部署環境設定 AI_API_URL / AI_API_KEY / AI_MODEL');
@@ -3308,10 +3319,7 @@ app.post('/api/vision-test', uploadTemp.single('image'), async (req, res) => {
         `${AI_API_URL}/chat/completions`,
         {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${AI_API_KEY}`
-          },
+          headers: buildAiHeaders(AI_API_KEY),
           body: JSON.stringify({
             model: AI_MODEL,
             messages: [
@@ -3358,7 +3366,7 @@ app.post('/api/vision-test', uploadTemp.single('image'), async (req, res) => {
         `${AI_API_URL}/chat/completions`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${AI_API_KEY}` },
+          headers: buildAiHeaders(AI_API_KEY),
           body: JSON.stringify({
             model: AI_MODEL,
             messages: [
@@ -3387,7 +3395,7 @@ app.post('/api/vision-test', uploadTemp.single('image'), async (req, res) => {
       `${AI_API_URL}/chat/completions`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${AI_API_KEY}` },
+        headers: buildAiHeaders(AI_API_KEY),
         body: JSON.stringify({
           model: AI_MODEL,
           messages: [
@@ -3442,12 +3450,12 @@ app.post('/api/chat-text', async (req, res) => {
       process.env.AI_API_URL || (process.env.NODE_ENV !== 'production' ? 'http://localhost:1234/v1' : null);
     // 生產環境必須設定 AI_MODEL，開發環境使用預設值
     const AI_MODEL = process.env.AI_MODEL || (process.env.NODE_ENV !== 'production' ? 'google/gemma-3-27b' : null);
-    const AI_API_KEY = process.env.AI_API_KEY || 'lm-studio';
+    const AI_API_KEY = process.env.AI_API_KEY || 'automusic-lm-proxy';
 
     if (!AI_API_URL) {
       throw new Error('AI_API_URL 未設定：請在部署環境設定 AI_API_URL / AI_API_KEY / AI_MODEL');
     }
-    
+
     if (!AI_MODEL) {
       throw new Error('AI_MODEL 未設定：請在部署環境設定 AI_MODEL（例如：google/gemma-3-27b）');
     }
@@ -3458,10 +3466,7 @@ app.post('/api/chat-text', async (req, res) => {
       `${AI_API_URL}/chat/completions`,
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${AI_API_KEY}`
-        },
+        headers: buildAiHeaders(AI_API_KEY),
         body: JSON.stringify({
           model: AI_MODEL,
           messages: [
